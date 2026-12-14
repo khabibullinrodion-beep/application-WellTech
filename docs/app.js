@@ -1,4 +1,4 @@
-import { store } from './storage.js?v=profile-cleanup';
+import { store } from './storage.js?v=telegram-activity';
 import { breathingSteps, dayOpening, eveningSteps } from './practices.js';
 import { mountSquareBreathing, squareMarkup } from './square-breathing.js';
 
@@ -466,6 +466,7 @@ async function navigate(focus = true, message = '') {
     return;
   }
   if (request !== revision) return;
+  if (profile && !document.hidden) void store.recordVisit?.().catch(() => {});
   page = !profile || route === 'profile' ? 'profile' : ['history', 'metrics', 'square'].includes(route) ? route : 'practice';
   if (page !== 'practice') {
     stopWelcomeSong();
@@ -533,4 +534,7 @@ for (const event of ['click', 'keydown']) {
   });
 }
 window.addEventListener('hashchange', () => navigate());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) void store.recordVisit?.().catch(() => {});
+});
 navigate(false);

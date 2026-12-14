@@ -116,9 +116,6 @@ legend { padding: 0; margin-bottom: .6rem; font-weight: 650; }
 .profile-fields small + label { margin-top: .55rem; }
 .profile-fields input { width: 100%; min-height: 3rem; padding: .65rem .8rem; color: inherit; background: var(--inset); border: 1px solid var(--line); border-radius: .65rem; }
 .profile-fields input::placeholder { color: #9d90ad; }
-#reminder-form { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.5rem; }
-.reminder-enable { display: flex; gap: .6rem; margin-block: .9rem; align-items: center; }
-.reminder-enable input { accent-color: var(--accent); }
 #profile-notice { margin-block: .7rem; color: var(--accent); }
 .subheading { margin-bottom: 1.4rem; }
 .history-list { list-style: none; padding: 0; display: grid; gap: .7rem; margin: 0; }

@@ -133,10 +133,6 @@ function createCloudStore({ url, publishableKey }) {
       const db = await client();
       result(await db.auth.signOut({ scope: 'local' }));
     },
-    async reminder(operation, settings = {}) {
-      const db = await authenticatedClient();
-      return result(await db.rpc('telegram_reminder_profile', { operation, ...settings }));
-    },
     async start(id, concern) {
       const db = await authenticatedClient();
       return result(await db.rpc('start_practice', { run_id: id, selected_concern: concern }));

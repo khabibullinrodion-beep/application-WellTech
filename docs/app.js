@@ -1,4 +1,4 @@
-import { store } from './storage.js?v=telegram-reminders';
+import { store } from './storage.js?v=profile-cleanup';
 import { breathingSteps, dayOpening, eveningSteps } from './practices.js';
 import { mountSquareBreathing, squareMarkup } from './square-breathing.js';
 
@@ -297,62 +297,6 @@ function resetPractice() {
   startAttempt = undefined;
 }
 
-function renderReminders() {
-  const form = view.querySelector('#reminder-form');
-  const hours = form.elements.hours;
-  const enabled = form.elements.enabled;
-  const settingsStatus = form.querySelector('[role="status"]');
-  const link = form.querySelector('#reminder-bot-link');
-  const connect = form.querySelector('#reminder-connect');
-  const refresh = form.querySelector('#reminder-refresh');
-  const unlink = form.querySelector('#reminder-unlink');
-  const saveButton = form.querySelector('button[type="submit"]');
-  let busy = false;
-
-  async function update(operation, values, success) {
-    if (busy) return;
-    busy = true;
-    form.setAttribute('aria-busy', 'true');
-    try {
-      const settings = await store.reminder(operation, values);
-      if (!form.isConnected) return;
-      hours.value = settings.hours;
-      hours.disabled = false;
-      enabled.checked = settings.enabled;
-      enabled.disabled = !settings.linked;
-      saveButton.disabled = false;
-      connect.hidden = settings.linked;
-      unlink.hidden = !settings.linked;
-      if (settings.link_token) {
-        link.href = `https://t.me/VechernyayaPauzaNotifyBot?start=r_${settings.link_token}`;
-        link.hidden = false;
-        refresh.hidden = false;
-      } else if (settings.linked || operation === 'unlink') {
-        link.hidden = true;
-        refresh.hidden = true;
-      }
-      settingsStatus.textContent = success ?? (settings.linked ? 'Telegram подключён.' : 'Подключи Telegram, чтобы получать напоминания.');
-    } catch {
-      settingsStatus.textContent = 'Не удалось обновить настройки напоминаний. Попробуй ещё раз.';
-      refresh.hidden = false;
-    } finally {
-      busy = false;
-      form.removeAttribute('aria-busy');
-    }
-  }
-
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (form.reportValidity()) void update('save', { hours: hours.valueAsNumber, want_enabled: enabled.checked }, 'Настройки сохранены.');
-  });
-  connect.addEventListener('click', () => {
-    if (form.reportValidity()) void update('link', { hours: hours.valueAsNumber }, 'Открой бота и нажми «Запустить». Проверка подключения занимает до нескольких минут.');
-  });
-  refresh.addEventListener('click', () => void update('read'));
-  unlink.addEventListener('click', () => void update('unlink', {}, 'Telegram отключён.'));
-  void update('read');
-}
-
 function renderProfile(profile, message = '', registering = true, savedLogin = '') {
   if (profile) {
     show(`<section class="panel narrow">
@@ -361,24 +305,6 @@ function renderProfile(profile, message = '', registering = true, savedLogin = '
       <p>Имя: <strong id="profile-name"></strong></p>
       <p>Логин: <span id="profile-login"></span></p>
       ${profile.telegram ? '<p>Telegram: <span id="profile-telegram"></span></p>' : ''}
-      ${store.reminder ? `<form id="reminder-form">
-        <h2>Напоминания в Telegram</h2>
-        <p class="muted">Одно сообщение после выбранного времени без посещений.</p>
-        <div class="profile-fields">
-          <label for="reminder-hours">Через сколько часов напомнить</label>
-          <input id="reminder-hours" name="hours" type="number" min="1" max="240" step="1" value="1" required disabled>
-          <small class="muted">От 1 до 240 часов.</small>
-        </div>
-        <label class="reminder-enable"><input type="checkbox" name="enabled" disabled> Получать напоминания</label>
-        <p role="status" class="muted">Загружаем настройки…</p>
-        <div class="actions">
-          <button type="submit" class="button primary" disabled>Сохранить настройки</button>
-          <button id="reminder-connect" type="button" class="button secondary">Подключить Telegram</button>
-          <a id="reminder-bot-link" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>Открыть бота</a>
-          <button id="reminder-refresh" type="button" class="button secondary" hidden>Проверить подключение</button>
-          <button id="reminder-unlink" type="button" class="button secondary" hidden>Отключить Telegram</button>
-        </div>
-      </form>` : ''}
       <div class="actions"><a href="#history" class="button primary">Открыть свою историю</a></div>
       <form id="signout-form">
         <div class="actions"><button type="submit" class="button secondary">Выйти из профиля</button></div>
@@ -389,7 +315,6 @@ function renderProfile(profile, message = '', registering = true, savedLogin = '
     view.querySelector('#profile-login').textContent = profile.login;
     if (profile.telegram) view.querySelector('#profile-telegram').textContent = `@${profile.telegram}`;
     view.querySelector('#profile-notice').textContent = message;
-    if (store.reminder) renderReminders();
     const form = view.querySelector('#signout-form');
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -541,7 +466,6 @@ async function navigate(focus = true, message = '') {
     return;
   }
   if (request !== revision) return;
-  if (profile && store.reminder && !document.hidden) void store.reminder('visit').catch(() => {});
   page = !profile || route === 'profile' ? 'profile' : ['history', 'metrics', 'square'].includes(route) ? route : 'practice';
   if (page !== 'practice') {
     stopWelcomeSong();
@@ -609,7 +533,4 @@ for (const event of ['click', 'keydown']) {
   });
 }
 window.addEventListener('hashchange', () => navigate());
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && store.reminder) void store.reminder('visit').catch(() => {});
-});
 navigate(false);
